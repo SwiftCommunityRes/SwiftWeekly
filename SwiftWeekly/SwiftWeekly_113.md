@@ -86,6 +86,78 @@ Product (RED) 是以“消费即公益”为模式的公益品牌，由 Bono 与
 
 ## Swift论坛
 
+### 1、BSDNetworking：面向底层网络开发的 Swift 6 BSD Socket 封装
+
+作者：ladin_sa ｜ 发布日期：2026-11-29
+[阅读原帖](https://forums.swift.org/t/introducing-bsdnetworking-a-pure-swift-6-bsd-socket-wrapper-for-low-level-networking-because-network-framework-hides-too-much/91196 "Introducing BSDNetworking: A pure Swift 6 BSD Socket wrapper for low-level networking (because Network.framework hides too much)")
+
+作者在 macOS 上开发自定义 DHCP/PXE 启动服务器时，发现 **Network.framework** 的抽象无法满足 UDP 广播、接收接口识别和指定出口接口等底层需求，因此创建了 **BSDNetworking**：一个用 **Swift 6** 编写、围绕 Darwin BSD sockets 的轻量封装。
+
+该库直接暴露 `recvmsg`、`sendmsg` 和 `setsockopt`，处理 `cmsghdr` 控制消息的内存对齐，并支持 UDP 广播、通过 `IP_RECVIF` 获取入站接口索引，以及通过 `IP_PKTINFO` 读取目的地址或指定出站接口。帖子示例将套接字绑定到 `0.0.0.0:67`，接收 DHCP 广播后从控制消息中提取接口信息。作者称实现可通过 Swift 6 严格并发检查，但套接字封装使用的是 **@unchecked Sendable**，其线程安全仍需实现自行保证。
+
+项目采用 AGPLv3 开源，作者正在征求 API 设计与控制消息指针处理方面的反馈。目前回复主要帮助修正仓库链接，尚无深入的技术评审。
+
+**点评：** 对需要广播和接口级控制的网络基础设施工具，这类封装提供了更直接的操作入口；实际使用前仍应核实底层内存处理与并发访问约定。
+
+### 2、可视化 Swift 开发工具应该解决哪些痛点？
+
+作者：Ravindu Danthanarayana ｜ 发布日期：2026-11-29
+[阅读原帖](https://forums.swift.org/t/exploring-an-idea-for-a-visual-swift-developer-tool-what-are-your-biggest-pain-points/91184 "Exploring an idea for a visual Swift developer tool. What are your biggest pain points?")
+
+作者正在探索一款 **Swift** 可视化开发工具，希望减少开发者在日志、命令行和多个工具之间来回排查的成本，目前尚未确定实现方向。他提出四类候选功能：**SwiftPM** 依赖关系浏览、构建失败诊断、构建性能分析，以及展示任务执行、取消和 **actor** 行为的并发调试界面。
+
+讨论中的具体诉求包括：为 Xcode 增加只读模式、改善代码提示与断点响应、补齐语言概念的文档查询，以及提供 API 建模工具。并发方面，有人希望直观显示嵌套闭包的**隔离域**，并用图形标记区分 `await` 前后的同步代码段，帮助识别 actor 重入时可能被破坏的不变量。
+
+**点评：** 目前这是需求征集，而非工具发布。隔离域与潜在挂起点的展示，是值得进一步验证的具体切入点。
+
+### 3、为 Never 添加字符串描述协议遵循的讨论
+
+作者：Dmitriy Ignatyev ｜ 发布日期：2026-11-10
+[阅读原帖](https://forums.swift.org/t/conform-never-to-customstringconvertible/90617 "Conform Never to CustomStringConvertible")
+
+作者建议让 **Never** 遵循 **CustomStringConvertible** 和 **CustomDebugStringConvertible**，使含有不可达分支的泛型包装类型更容易满足条件遵循，减少项目自行添加追溯遵循的需要。由于 Never 没有实例，拟议实现可用空 `switch` 满足协议要求：
+
+```swift
+extension Never: CustomStringConvertible {
+    public var description: String {
+        switch self {}
+    }
+}
+```
+
+讨论焦点在于动机是否充分。Xiaodi Wu 指出，`CustomStringConvertible` 是字符串表示的定制点，不保证输出质量或稳定性，也不宜充当通用日志 API 的泛型准入条件；一般格式化可使用 `String(describing:)`，需要特定语义时则应定义自己的协议。讨论还强调，Never 的底类型语义并不意味着它应自动遵循所有协议。
+
+**点评：** 这仍是提议阶段。除了考虑泛型组合的便利，也应先明确协议提供的语义保证。
+
+### 4、Skip 探讨整合官方 Swift 与 Java 互操作基础设施
+
+作者：Pierluigi Cifani ｜ 发布日期：2026-11-12
+[阅读原帖](https://forums.swift.org/t/integrating-skip-apps-with-swift-java/90687 "Integrating Skip apps with swift-java")
+
+**Skip** 维护者希望改用 **swift-java** 与 **swift-java-jni-core**，减少自有实现，让 Android 应用共享官方互操作基础设施。作者以约 19,000 个 JNI 入口的生产应用检验绑定生成，指出 `jextract` 对 `@MainActor`、闭包、协议和 `async` 等真实应用形态仍需完善，并建议提供可选的 Kotlin 输出层，支持可空类型、`suspend` 与 `Flow` 等惯用 API。
+
+反向调用方面，建议让 `wrap-java` 读取 Kotlin 元数据，并补充共享运行时。JNI 层则需提供 ClassLoader、全局引用和异常处理等公共能力；作者报告，补齐这些能力后，Skip 桥接已能通过模拟器测试，性能与原实现相当。此外，他建议将 **swift-android-native** 纳入 swiftlang 组织，相关维护者表达了支持。
+
+**点评：** 社区对 Kotlin 友好的接口和共享基础设施反应积极，但整合范围与推进方式仍在讨论中，尚不能视为迁移完成。
+
+### 5、SE-0566：推断结果构建器属性的泛型参数
+
+作者：Tony Allevato（评审负责人） ｜ 发布日期：2026-11-12
+[阅读原帖](https://forums.swift.org/t/se-0566-infer-generic-arguments-of-result-builder-attributes/90702 "SE-0566: Infer generic arguments of result builder attributes")
+
+**SE-0566** 由 Cal Stephens 提出，评审期为 2026 年 11 月 12 日至 26 日，目标是减少泛型**结果构建器**属性中的重复类型标注。例如，已有泛型 `ArrayBuilder<Element>` 时，可从声明的 `[String]` 结果类型推断 `Element`，省略显式的 `<String>`：
+
+```swift
+@ArrayBuilder
+var arguments: [String] {
+    "format"
+    "--in-place"
+}
+```
+
+评审中有人担心类型推断会恶化诊断。作者随后说明，更新后的算法根据声明或参数的返回类型，对选定的构建器方法进行类型检查，而不是留到转换后的构建器主体中才解析属性。对于仅支持数组的构建器，声明为 `Set<String>` 会报告无法推断泛型参数；数组中混入整数，则报告预期 String 的类型不匹配。
+
+**点评：** 这项改进能降低自定义 DSL 的使用成本，诊断是否清晰也同样关键；所查评审帖尚未给出最终决议。
 
 ## 推荐博文
 
