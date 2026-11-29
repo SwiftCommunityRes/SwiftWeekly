@@ -18,12 +18,18 @@ Swift 周报已在 GitHub 开源：
 > * **新闻和社区**：时隔约3年苹果Product(RED)系列重出江湖，AirPods腕带等有望下月登场
 > * **提案**：
 > * **Swift 论坛**：
-> * **推荐博文**：
+> * **推荐博文**：Swift 变异测试工具 xcmutate、TextKit 2 笔记应用 Coffee、SwiftPM 11 月更新
 
 ## 话题讨论
 
+苹果这轮针对 Siri 团队的裁员只波及旧有底层架构，新一代 AI 系统研发团队安然无恙，但内部员工并未感到运营节奏有实质变化——在 Federighi 主导的 A 至 G 发布日历下，重大更新的路线图往往前一年就已定死。**面对 OpenAI、Meta、谷歌都在高频迭代智能体，你觉得苹果的 AI 追赶是「已经追上」，还是「又快慢半拍」？**
 
+1. 已经追上：裁掉旧架构正是为了轻装上阵，2027 年的智能体 Siri 值得期待
+2. 仍然慢半拍：一年一度的发布日历注定打不过按周迭代的竞品
+3. 输在起跑线：模型能力、第三方应用生态都落后太多，光靠系统权限补不上
+4. 慢但扎实：隐私口碑与系统级权限是别人难以复制的护城河，不必跟风求快
 
+欢迎在评论区留下你的看法和建议。
 
 ## 新闻和社区
 
@@ -83,6 +89,19 @@ Product (RED) 是以“消费即公益”为模式的公益品牌，由 Bono 与
 
 ## 推荐博文
 
+以下三篇文章非常值得一读，适合本周「提升技能 + 开阔思路」：
+
+[我做了一个 Swift 变异测试工具，用来检查 AI 写的测试到底测了什么](https://forums.swift.org/t/i-built-a-mutation-testing-tool-for-swift-to-check-whether-ai-written-tests-actually-test-anything/91043 "我做了一个 Swift 变异测试工具，用来检查 AI 写的测试到底测了什么")
+
+**摘要：** 这篇来自 Swift 论坛社区展示区的文章介绍了一款名为 xcmutate 的 Swift 变异测试工具。其出发点很具体：作者发现 AI 编码代理写的测试数量和覆盖率都在上涨，但大量断言过于宽松，逻辑写对写错都能通过——覆盖率只能说明某行代码被执行过，却无法说明它写错时会有测试失败。作者的做法是自动改写代码中的细微逻辑（如把 `>` 改成 `>=`），逐一跑测试并列出没有任何测试察觉的改动。与既有工具 Muter 相比，它主打差异驱动运行（`--since origin/main` 只变异 PR 涉及的代码）、把存活变异体以警告形式直接标在 Xcode 与 GitHub PR 的对应行上，并区分「未被测试触及」（NotReached）与「触及但无人察觉」（Survived）两类缺口。为避免误判，工具只在拿到证据时才给出结论，且提供 `xcmutate agent-guide` 与 JSON 报告，让编码代理据此补齐缺失的测试。
+
+[Coffee：一款用 AppKit 与 TextKit 2 写成的 Mac Markdown 笔记应用](https://forums.swift.org/t/coffee-a-markdown-notes-app-for-mac-built-on-appkit-and-textkit-2-with-an-mcp-server-in-swift/91177 "Coffee：一款用 AppKit 与 TextKit 2 写成的 Mac Markdown 笔记应用")
+
+**摘要：** 这篇论坛分享记录了作者独力开发数月的一款跨平台 Markdown 笔记应用的技术取舍。编辑器完全基于 AppKit 与 TextKit 2 而非 WebView，Markdown 原文原样存放在文本存储中，标题、隐藏标记、表格与折叠区块则通过 attributes 和自定义 layout fragments 呈现；作者用代价换来的教训是「永远不要碰 text view 的 layoutManager」，否则它会悄悄退回 TextKit 1。长文档则采用先渲染屏幕内内容、其余留给下一个 runloop 周期的策略，250 KB 的笔记也能瞬时打开。其中 Mermaid 流程图、时序图、甘特图与 ER 图全部用 Core Graphics 原生绘制并以 Swift 实现排版，且在无法绘制时会指出具体出错行。此外应用内置了用 Swift 手写的 MCP server，通过 stdio 上的换行分隔 JSON-RPC 让 Claude 等外部应用读写笔记，5000 篇笔记的搜索约 14 毫秒、常驻内存约 50 MB。
+
+[What's New in SwiftPM - Nov 2026](https://forums.swift.org/t/whats-new-in-swiftpm-nov-2026/90908 "What's New in SwiftPM - Nov 2026")
+
+**摘要：** 这篇来自 SwiftPM 维护团队的公告，趁着 release/6.5.x 分支刚刚从 main 切出，集中梳理了近期落地的特性，目前均可在 nightly snapshot 工具链中体验。提案层面包括：SE-0540 默认目标设置（便于在包内共享编译器与链接器设置）、SE-0536 包注册表搜索、SE-0535 全局镜像配置的编辑 CLI、SE-0547 基于本地 CAS 的编译缓存、SE-0545 构建性能调试选项、SE-0541 单个 target 内混用 Swift 与 C 家族源码，以及 SE-0501 生成可读的 HTML 覆盖率报告。此外还有多项工程改进：插件宿主工具现在也能使用预编译的 SwiftSyntax 二进制；模块别名机制经过重构，堵上了若干 soundness 漏洞；包注册表规范有了参考实现；SourceKit-LSP 在使用 6.5 工具链时默认改用 SwiftPM 自身的 BSP 实现来查询 target 与编译选项。
 
 ## 关于我们
 
