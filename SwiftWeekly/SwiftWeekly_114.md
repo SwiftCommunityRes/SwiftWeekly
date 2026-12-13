@@ -18,7 +18,7 @@ Swift 周报已在 GitHub 开源：
 > * **新闻和社区**：华尔街给苹果冠以新称号：“超级必需消费品股”！
 > * **提案**：
 > * **Swift 论坛**：
-> * **推荐博文**：
+> * **推荐博文**：New Codable 独立成 swift-serialization 仓库、中大型 AI 项目的工程治理、从 Mac 上运行 Swift 的 Linux 容器
 
 ## 话题讨论
 
@@ -141,6 +141,19 @@ Rational Equity Armor 基金投资组合经理乔·蒂盖（Joe Tigay）表示�
 
 ## 推荐博文
 
+以下三篇文章非常值得一读，适合本周「提升技能 + 开阔思路」：
+
+[New Codable 独立成 swift-serialization 仓库](https://forums.swift.org/t/new-codable-now-lives-in-swift-serialization/91400 "New Codable 独立成 swift-serialization 仓库")
+
+**摘要：** 这条来自 Foundation 团队的公告宣布，此前在 `experimental/new-codable` 分支上预览的 New Codable 正式独立成专属仓库 `swiftlang/swift-serialization`，首个版本 0.0.1 原样导入分支代码并保留完整提交历史。这个项目的目标是提供一个全面优于 Codable 的替代方案：CPU 与内存开销更低、兼容 Embedded Swift、通过宏提供代码生成以减少手写实现的必要，并允许面向格式的专用接口而非受限于有限的基础类型。值得注意的是它完全不依赖 Foundation，只需要标准库、swift-collections 与用于宏的 swift-syntax，要求 Swift 6.4 及以上、Apple 平台需 OS 27；未来目标是覆盖 Darwin、Linux、Windows、Android、WebAssembly 与嵌入式环境。仓库还新增了基于 package-benchmark 的独立基准包，用于将新的 JSON 实现与 Foundation 的 JSONEncoder/JSONDecoder 做对比。
+
+[中大型 AI 项目的工程治理（上）](https://onevcat.com/2026/12/surviving-large-codebases-1/ "中大型 AI 项目的工程治理（上）")
+
+**摘要：** 这篇来自王巍 (onevcat) 的杂谈长文（上篇）探讨了一个在 AI 深度参与写代码之后愈发突出的问题：当项目有效代码量达到十万乃至百万行级别时，如何避免开发与维护走向失控。作者直言，即便小项目可以整体交给 AI，中大型项目仍然需要工程化的方法，否则会迅速陷入代码腐烂。他梳理出几条典型腐烂路径——聊天驱动开发（CDD）、过度 review 导致的过度防御、拆分不及时牵一发动全身、代码与决策漂移，并提出三组对策：用 `docs/ai` 这类决策锚点把讨论结果持久化、把大 feature 切成若干可独立验收的交付切片、以及分离讨论阶段与委托执行阶段。文中还给出「认知四象限」作为讨论前的校准框架，以及在 agent 动手前先自己做方案、把 spike 这类脏活前置等具体技巧。
+
+[从 Mac 上运行 Swift 的 Linux 容器](https://forums.swift.org/t/running-swift-in-linux-containers-from-a-mac-docker-orbstack-colima-and-apples-container/91529 "从 Mac 上运行 Swift 的 Linux 容器")
+
+**摘要：** 这篇论坛实战指南讨论了一个服务端 Swift 开发者绕不开的问题：本地构建在 macOS，部署却在 Linux，而两者并非同一平台——Foundation 行为不同、文件系统区分大小写、C 库从 Darwin 换成 glibc、CPU 架构也可能与笔记本不一致。作者认为 Linux 容器是弥合这道鸿沟最经济的手段：既能获得部署一致性、提前暴露平台差异，又能锁定确切的 Swift 版本而无需污染本机环境。文章对比了 macOS 上的四种运行方式——Docker Desktop、OrbStack、Colima 与苹果开源的 `container` 工具（后者用 Swift 编写、针对 Apple Silicon 优化，每个容器独占轻量级虚拟机），并演示了官方 Swift 镜像的用法、多阶段 Dockerfile 构建服务端二进制，以及若干容易踩坑的 Linux 特有陷阱。
 
 ## 关于我们
 
