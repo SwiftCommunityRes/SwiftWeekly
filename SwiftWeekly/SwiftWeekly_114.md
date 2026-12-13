@@ -138,6 +138,52 @@ Rational Equity Armor 基金投资组合经理乔·蒂盖（Joe Tigay）表示�
 
 ## Swift论坛
 
+### 1、发布前如何检查 SwiftPM 二进制归档
+
+作者：Afnan（saidi19） ｜ 发布日期：2026-12-13
+[阅读原帖](https://forums.swift.org/t/how-do-you-check-a-swiftpm-binary-archive-before-tagging-a-release/91650 "How do you check a SwiftPM binary archive before tagging a release?")
+
+作者介绍了面向 **SwiftPM binary target** 的开源工具 **SwiftGuard**：针对 ZIP 可读取、校验和正确但 **XCFramework** 目录为空的情况，将本地归档与指定的清单声明对照，检查 ZIP 完整性及各切片的二进制文件，无需解压或执行 `Package.swift`。工具需要 Node.js 22+ 与 Python 3.9+。
+
+讨论强调，应从最终 ZIP 计算校验和，并通过发布 URL 重新下载核验，再用实际消费者项目构建。作者随后验证：缺少函数实现的框架仍能通过归档检查，只有调用该函数时才会链接失败；同时补充了 macOS 版本化框架符号链接、额外外层目录和缺失切片的测试。**点评：** 校验和、归档结构与消费端构建分别验证不同问题，组合起来才能提高二进制发布的可靠性。
+
+### 2、macOS 系统音频权限检测与 FoundationModels 误拒绝问题
+
+作者：Arun（iamarunbrahma）；回帖：oozoofrog ｜ 发布日期：2026-12-11；回帖日期：2026-12-13
+[阅读原帖](https://forums.swift.org/t/catapdescription-denied-permission-detection-and-foundationmodels-false-refusals-on-macos/91609/2 "CATapDescription denied-permission detection and FoundationModels false refusals on macOS")
+
+作者在语音转文字应用中遇到两类边界情况：用户拒绝系统音频录制权限后，**CATapDescription** 对应的 process tap 创建仍返回 `noErr`，音频回调却只有零值；**FoundationModels** 对用户选中文本执行简单改写时，也可能误触发拒绝。当前做法是检查至少一秒采样的峰值是否低于 −60 dBFS，并使用 `.permissiveContentTransformations`，在特定生成错误发生时回退到本地模型。
+
+所链接回帖认为，公开的 Core Audio tap 属性没有授权状态，也未发现系统音频录制对应的公开权限预检接口，建议在录制开始数秒内持续收到全零缓冲时就提示用户检查系统设置。**FoundationModels** 的误拒绝尚无后续解答。**点评：** 信号检测只能提示可能的权限问题，无法可靠区分拒绝授权与真实静音，界面提示应保留这种不确定性。
+
+### 3、OnDevice AI 推出 SwiftPM 端侧推理集成预览
+
+作者：Kingsley John Nwankwo（sirKings） ｜ 发布日期：2026-12-13
+[阅读原帖](https://forums.swift.org/t/ondevice-ai-alpha-swiftpm-integration-for-mobile-on-device-inference/91646/1 "OnDevice AI alpha: SwiftPM integration for mobile on-device inference")
+
+采用 Apache-2.0 许可的 **OnDevice AI** 发布实验版本 `0.1.0-alpha2`，通过 **SwiftPM** 提供预编译框架，供移动应用接入端侧 AI。开发者选择 `OnDeviceAIApple` 产品后，在启动时配置 Apple provider、输出 token 上限及仅本地执行的路由策略即可开始集成。
+
+作者特别说明，可取消流式回调桥接对象及操作对象需要保持存活，直到 `onFinished` 确认清理完成，取消后也一样。实际 **Foundation Models** 生成要求 iOS 26+、符合条件的 Apple Intelligence 硬件与设置，以及已就绪的模型；iOS 17 的部署目标不代表具备推理资格。共享运行时使用 Kotlin，结构化输出、会话与检索尚无完整的 Swift `Codable`／`async` 封装。目前帖子主要征求安装、取消生命周期和 Swift API 反馈，尚无回帖。**点评：** 适合验证接入流程，采用前需重点评估 Swift 接口覆盖范围与 alpha 阶段的变更成本。
+
+### 4、Kalends：支持事件重叠布局与拖拽改期的 SwiftUI 日历
+
+作者：Legal Research Laboratory（lawlabs） ｜ 发布日期：2026-12-12
+[阅读原帖](https://forums.swift.org/t/kalends-swiftui-calendar-views-with-overlap-layout-and-drag-to-reschedule/91640/1 "Kalends: SwiftUI calendar views with overlap layout and drag-to-reschedule")
+
+团队将为 LawMatic Calendar 开发的 **Kalends** 以 MIT 许可发布为 **Swift Package**，为 iOS 和 macOS 提供日、周、月、年日历视图，便于已有事件数据源的应用接入日历界面。
+
+演示展示了两个时间重叠的会议如何同时保留可见标题，以及在 iPhone 上拖动会议调整时间、在 Mac 上呈现同一周的效果。组件负责事件布局并报告用户请求的移动，由宿主应用决定是否保存以及如何保存；存储、同步和编辑逻辑由宿主管理。作者希望了解社区接入既有事件存储时最看重哪些事件或编辑 API，目前尚无回帖。**点评：** 这一职责划分有利于复用现有业务模型，评估时可优先检查拖拽回调能否对接应用的校验和持久化流程。
+
+### 5、改进 Cell 类型的人机工程学设计
+
+作者：Alejandro Alonso、Doug Gregor；发帖：Alejandro Alonso ｜ 发布日期：2026-12-11
+[阅读原帖](https://forums.swift.org/t/pitch-ergonomic-improvements-to-cell/91611/1 "[Pitch] Ergonomic improvements to Cell")
+
+这份仍处于 **pitch**、等待实现阶段的草案，旨在改善 SE-0556 引入的 **Cell／MutableCell** 在别名内存与 C 互操作中的使用体验。现有代码需反复访问 `.value`，且包装类型缺少底层值的协议遵循，导致泛型比较和批量更新较为繁琐。
+
+方案拟为两类 Cell 增加有条件的 **Equatable、Comparable、Hashable** 遵循，为 `MutableCell` 增加部分字面量协议遵循，并让 `ExpressibleBy*Literal` 支持 `~Copyable` 与 `~Escapable` 类型；同时为 `Span<MutableCell<T>>` 增加交换、批量复制、移动和填充等操作，补充字节场景的原始内存重载。
+
+讨论中，Slava Pestov 指出数组与字典字面量协议仍要求元素可复制，建议考虑将两者移出草案。作者也提醒：别名存储可能在两次读取间变化，因此比较和哈希不能假定底层值稳定；新增条件遵循还受运行时可用性限制。**点评：** 方案有望减少底层互操作的样板代码，但便利 API 仍需明确表达别名访问与复制语义，不能据此推断获得了同步保证。
 
 ## 推荐博文
 
