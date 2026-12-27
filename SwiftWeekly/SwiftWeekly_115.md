@@ -246,6 +246,86 @@ Anthropic 的开价甚至更高。11 月 5 日，Anthropic 发布工程与应用
 
 ## Swift论坛
 
+### 1、错误追踪：定位错误的抛出位置与传播路径
+
+作者：Ravindu Danthanarayana ｜ 发布日期：2026-12-25
+[阅读原帖](https://forums.swift.org/t/pitch-error-traces-where-was-this-error-thrown-and-how-did-it-get-here/91990 "[Pitch] Error traces: where was this error thrown, and how did it get here?")
+
+**核心内容与动机：** 错误到达顶层时，相关调用栈往往已经退出；若中途转换了错误，原始上下文也可能丢失。作者建议由编译器记录 **throw** 与错误经过的 **try**，帮助开发者仅凭 CI 或服务端日志还原传播路径。
+
+**主要设计：** 在任务关联的缓冲区中保存返回地址，跨 **await** 保留追踪信息，不改变错误值；`catch` 抛出新错误时延续记录，正常处理或 `try?` 丢弃错误时清除记录。错误经过 **Result** 或 continuation 后再次抛出时，追踪会重新开始。文中的读取接口仅为示意，目前没有正式实现。
+
+**讨论亮点：** Jonathan Grynspan 指出性能与二进制体积成本，并提到改善类型化错误测试追踪的 ABI 方向。作者随后放弃调试构建默认开启的设想，改为类似 sanitizer 的显式启用模式；混合插桩构建的正确性仍待解决。
+
+**简要点评：** 对偶发故障排查很有价值，但需要先验证开销与追踪可靠性，不能把早期实验视为成熟方案。
+
+### 2、使用 become 保证尾调用
+
+作者：Pavel Yaskevich ｜ 发布日期：2026-12-15
+[阅读原帖](https://forums.swift.org/t/pitch-guaranteed-tail-calls-with-become/91738 "[Pitch] Guaranteed tail calls with `become`")
+
+**核心内容与动机：** 提议引入 **become** 语句，为解释器等场景提供有保证的尾调用，避免长期链式调用持续增长调用栈。实现仍在进行中。
+
+**主要设计：** 以 `become f(...)` 表达将控制权交给另一个函数，并施加比普通 **return** 更严格的调用约束。草案涉及专用的 `@convention(calling: tail)` 调用约定；若目标平台无法保证尾调用，当前设计会报错，而非静默退化为普通调用。
+
+**讨论亮点：** 社区关注不支持尾调用扩展的 WebAssembly 如何处理，以及 **become** 与 **return** 可能选择不同重载带来的意外行为。Michel Fortin 与 Joe Groff 还讨论了允许平台受限时退化为普通调用、但保留额外语义约束的“软保证”变体，这仍是讨论方向。
+
+**简要点评：** 显式保证能帮助解释器与状态机开发，但跨平台行为和重载规则必须足够清晰，才能让性能承诺易于依赖。
+
+### 3、将 Disconnected 的替换方法统一命名为 replace(with:)
+
+作者：John McCall ｜ 发布日期：2026-12-16
+[阅读原帖](https://forums.swift.org/t/pitch-rename-disconnected-exchange-newvalue-to-replace-with/91748 "[Pitch] Rename `Disconnected.exchange(newValue:)` to `replace(with:)`")
+
+**核心内容与动机：** 提议将 **Disconnected** 的 `exchange(newValue:)` 改名为 **replace(with:)**，与 **MutableCell** 中“写入新值并返回旧值”的同类操作保持一致，减少 API 命名差异。
+
+**主要修改：** 仅调整方法名及参数标签，保留替换语义、`@discardableResult` 和 **sending** 隔离区域要求。拟议签名如下：
+
+```swift
+@discardableResult
+public mutating func replace(
+    with newValue: consuming sending Value
+) -> sending Value
+```
+
+**讨论亮点：** 该建议来自 Cell 的评审。作者强调 **Atomic.exchange** 应保持原名，因为 exchange 是原子操作领域的惯用术语；不需要旧值时，原子 API 通常应使用 `store`。Disconnected 当时尚未发布，仍有调整命名的机会，帖子暂无后续回复。
+
+**简要点评：** 这是范围明确的一致性改进，既改善调用处的可读性，也保留了原子 API 的领域惯例。
+
+### 4、通过作用域参数表达类型与函数的生命周期关系
+
+作者：John McCall ｜ 发布日期：2026-12-18
+[阅读原帖](https://forums.swift.org/t/pitch-scope-parameters/91831 "[Pitch] Scope parameters")
+
+**核心内容与动机：** 提议在类型和函数的泛型参数列表中加入 **scope** 参数，更精确地表达非逃逸值依赖哪一段数据的生命周期，改善 **Span** 等借用视图的组合能力。
+
+**主要设计：** 例如下列草案签名让输入、输出共享同一作用域：
+
+```swift
+func firstHalf<scope data, T>(_ s: Span<data, T>) -> Span<data, T> {
+    // 返回依赖同一数据作用域的视图
+    ...
+}
+```
+
+也可通过 `scope s` 或推断省略显式参数。原帖用字节匹配器说明：匹配结果应依赖被搜索的数据，而不必受匹配器自身生命周期约束；这也有望部分推进容器支持 **~Escapable** 元素。
+
+**讨论亮点：** Joe Groff 关注泛型参数的作用域边界、库演进时增减作用域参数的兼容性，以及借用访问器与协程产出值的生命周期表达。
+
+**简要点评：** 这是生命周期模型的重要探索，但作者明确表示尚远未进入正式评审，语法和语义仍会变化，并需拆分为多个增量提案。
+
+### 5、为 Swift System 增加套接字地址与名称解析
+
+作者：Michael Ilseman、Karoy Lorentey（发帖：Michael Ilseman） ｜ 发布日期：2026-12-14
+[阅读原帖](https://forums.swift.org/t/pitch-socket-addresses-and-name-resolution/91699 "[Pitch] Socket addresses and name resolution")
+
+**核心内容与动机：** **SYS-0020** 草案为 **Swift System** 的套接字系列补充地址与名称解析能力，减少手动处理 C 地址结构、网络字节序和解析结果内存释放的跨平台代码。
+
+**主要设计：** 引入 **SocketAddress** 及 IPv4、IPv6、Unix 域视图，封装底层 C 结构；统一 IP 文本解析与打印，并通过 `resolve`、`reverseLookup` 包装 **getaddrinfo** 和 **getnameinfo**，将结果复制为 Swift 值。**NetworkInterface** 提供接口名称与索引查询，实际的 `bind`、`connect`、`accept` 等操作留待后续提案。
+
+**讨论亮点：** 社区集中讨论它与 **swift-networking-types** 的地址类型是否重复。支持分层的观点强调 System 面向系统调用封装及 NIO 等底层库；另一方则希望复用通用地址类型，避免生态割裂。
+
+**简要点评：** 跨平台封装能显著降低底层网络开发成本，但与通用网络类型的职责划分和互操作方式仍值得继续明确。
 
 ## 推荐博文
 
