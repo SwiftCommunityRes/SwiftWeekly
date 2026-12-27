@@ -18,7 +18,7 @@ Swift 周报已在 GitHub 开源：
 > * **新闻和社区**：苹果CEO坐不住了？开出百万年薪抢人
 > * **提案**：
 > * **Swift 论坛**：
-> * **推荐博文**：
+> * **推荐博文**：Swift社区动态：2026年12月版、官方 Swift SDK for MCP 达成 1.0、iOS 27 中的 TabRole.prominent
 
 ## 话题讨论
 
@@ -249,6 +249,19 @@ Anthropic 的开价甚至更高。11 月 5 日，Anthropic 发布工程与应用
 
 ## 推荐博文
 
+以下三篇文章非常值得一读，适合本周「提升技能 + 开阔思路」：
+
+[Swift社区动态：2026年12月版](https://www.swift.org/blog/whats-new-in-swift-december-2026/ "Swift社区动态：2026年12月版")
+
+**摘要：** 这篇官方月度动态由边缘 AI 系统创业者 Mihai Chiorean 与 Apple 高级产品经理 Dave Lester 共同主笔，开篇是客座作者分享的实战经历：他把摩托车停在街边、架一台廉价摄像头监视动静，用运行在 NVIDIA Jetson Orin Nano 上的 Swift 应用读取视频流并跑 DeepStream 目标检测，与此前的 Python 版本相比帧率同为 21fps，但 CPU 占用减半、内存少用约 15%。生态方面，MCP 官方 Swift SDK 达到 1.0、mimalloc 内存分配器开始支持 Swift、Germ 团队分享了共享 Swift 核心改造消息应用的跨平台经验。包发布方面，swift-serialization 给出了令人鼓舞的早期数据——在 Vapor 中简单替换即可让解码快 20%–40%，Ada Engine 1.1.0 加入全局光照与 meshlet 渲染。提案板块涵盖刚通过的 SE-0569、SE-0568（任务取消域）、SE-0560、SE-0566，以及带修改通过的 SE-0567 宽松浮点运算符与 SE-0558 MutableSpan 批量更新。
+
+[官方 Swift SDK for MCP 达成 1.0](https://www.swift.org/blog/swift-sdk-for-mcp-reaches-1.0/ "官方 Swift SDK for MCP 达成 1.0")
+
+**摘要：** 这篇由 MCP 与 Swift SDK 维护者共同撰写的公告宣布，MCP 的官方 Swift 实现正式发布 1.0，被 MCP 项目列为 Tier 1 状态——发布当天即可跟进新特性、2 个工作日内分诊 issue、7 天内修复关键缺陷，并在官方一致性测试套件中客户端与服务端均取得满分。其设计处处体现 Swift 特色：Client、Server 与所有传输层都是 actor，处理器是 async 闭包，整个库在严格并发检查下编译；一份代码覆盖全部 Apple 平台与 Linux（含静态 Linux SDK）；类型贯穿始终，工具参数可解码进你自己的 Decodable 类型，结果则是任意 Encodable 值。除高层服务端 API 与无状态 HTTP 传输外，1.0 还实现了 Skills、MCP Apps、Server Cards、Tasks、多轮请求与 OAuth 2.1 等协议能力，并能在 macOS 26 及以上系统上把 MCP 与 Foundation Models 框架双向打通——同一套工具既能服务本地语言模型，也能服务远端 MCP 客户端。
+
+[iOS 27 中如何把标签页从标签栏中独立出来](https://sarunw.com/posts/swiftui-tab-role-prominent/ "iOS 27 中如何把标签页从标签栏中独立出来")
+
+**摘要：** 这篇来自 Sarunw 的技术博客解读了 iOS 27 新增的 TabRole.prominent 标签角色：给 Tab 传入 `role: .prominent` 即可让它脱离标签栏、独占尾端的一个圆形按钮，只显示图标而标题仍保留给 VoiceOver。文章提醒了几个容易踩的细节：该标签无论在代码中写在哪里都固定位于尾端，且全应用只能有一个——若标记两个，代码中靠前的那个会抢到圆形按钮；点击它仍会选中并展示内容，想模拟浮动按钮弹出 sheet 的效果，需要借助 onChange 把选中项改回原值；它还会从搜索标签手中夺走圆形按钮，即便已设置 `.tabViewSearchActivation(.searchTabSelection)`。此外，`.tint` 对其无效，想给图标上色得用 `.alwaysOriginal` 渲染模式，圆形背景则始终是纯玻璃质感。
 
 ## 关于我们
 
